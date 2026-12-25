@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fastsvelte"
+version = "0.1.0"
+description = "Serve Svelte 5 directly from FastAPI via esm.sh — no Node.js, no build step."
+readme = { file = "readme.adoc", content-type = "text/plain" }
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["fastsvelte"]
