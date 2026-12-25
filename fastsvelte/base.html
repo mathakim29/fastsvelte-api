@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>FastAPI + Svelte (esm.sh)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "svelte": "https://esm.sh/svelte@5",
+        "svelte/": "https://esm.sh/svelte@5/",
+        "svelte/compiler": "https://esm.sh/svelte@5/compiler",
+        "svelte/internal/client": "https://esm.sh/svelte@5/internal/client"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script type="module">
+    import { compile } from "svelte/compiler";
+    import { mount } from "svelte";
+
+    const cache = new Map();
+
+    async function loadSvelte(url) {
+      const absUrl = new URL(url, location.origin).href;
+      if (cache.has(absUrl)) return cache.get(absUrl);
+
+      const source = await (await fetch(absUrl)).text();
+      let { js } = compile(source, { generate: "client", filename: absUrl });
+      let code = js.code;
+
+      const matches = [...code.matchAll(/from\s+(['"])(\.{0,2}\/[^'"]+\.svelte)\1/g)];
+      for (const [full, quote, specifier] of matches) {
+        const resolved = new URL(specifier, absUrl).href;
+        const blobUrl = await loadSvelte(resolved);
+        code = code.replace(full, `from ${quote}${blobUrl}${quote}`);
+      }
+
+      const blobUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      cache.set(absUrl, blobUrl);
+      return blobUrl;
+    }
+
+    const appUrl = await loadSvelte("/svelte/App.svelte");
+    const { default: App } = await import(appUrl);
+    mount(App, { target: document.getElementById("app") });
+  </script>
+</body>
+</html>

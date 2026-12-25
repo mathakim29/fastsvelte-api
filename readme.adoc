@@ -1,0 +1,91 @@
+:toc: macro
+:toc-title:
+:source-highlighter: rouge
+
+++++
+<h1 align="center">FastSvelte</h1>
+<p align="center">
+  <b>Serve Svelte 5 directly from FastAPI via <a href="https://esm.sh">esm.sh</a> — no Node.js, no <code>node_modules</code>, no build step.</b>
+</p>
+++++
+
+toc::[]
+
+== Overview
+
+`FastSvelte` automatically detects a `svelte/` directory, compiles your `.svelte` components on the fly in the browser using Svelte 5's compiler from `esm.sh`, and mounts your app at `/`.
+
+== Project Structure
+
+[source,text]
+----
+.
+├── main.py
+└── svelte/
+    ├── App.svelte
+    └── Counter.svelte
+----
+
+== Usage
+
+Attach `FastSvelte` to an existing FastAPI application:
+
+[source,python]
+----
+from fastapi import FastAPI
+from fastsvelte import FastSvelte
+
+app = FastAPI()
+
+@app.get("/api/message")
+def get_message():
+    return {"message": "Hello from FastAPI!"}
+
+FastSvelte(app)
+----
+[WARNING]
+By default, FastSvelte expects a `svelte/` folder to exist
+
+
+
+Or pass a custom directory:
+
+[source,python]
+----
+FastSvelte(app, "./path/to/svelte")
+----
+You need to run the app with a Uvicorn server:
+
+[source,bash]
+----
+uv add uvicorn
+uv run uvicorn main:app --reload
+----
+
+== Using `esm.sh` in Your Svelte Components
+
+Because components are compiled and executed as native ES modules in the browser, you can import npm packages directly from `https://esm.sh` inside any `.svelte` file—no `package.json` or bundler required.
+
+[source,svelte]
+----
+<script>
+  import confetti from "https://esm.sh/canvas-confetti";
+  import { format } from "https://esm.sh/date-fns";
+
+  let count = $state(0);
+  const today = format(new Date(), "PPP");
+
+  function celebrate() {
+    count++;
+    confetti();
+  }
+</script>
+
+<p>Today is {today}</p>
+<button onclick={celebrate}>Clicked {count} times</button>
+----
+
+[NOTE]
+====
+Nested `.svelte` imports (e.g., `import Counter from "./Counter.svelte";`) are also resolved and compiled automatically by the browser loader. (see example)
+====
