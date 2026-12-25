@@ -20,6 +20,11 @@ def FastSvelte(app: FastAPI, svelte_dir: str | Path | None = None) -> FastAPI:
             "Could not find a 'svelte/' folder in the current directory or package."
         )
 
+    if not (resolved_svelte / "App.svelte").is_file():
+        raise FileNotFoundError(
+            f"Could not find 'App.svelte' inside '{resolved_svelte}'."
+        )
+
     app.mount("/svelte", StaticFiles(directory=resolved_svelte), name="svelte")
 
     @app.get("/")
